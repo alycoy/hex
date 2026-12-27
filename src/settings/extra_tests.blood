@@ -11,8 +11,7 @@ priv fn sex_test_binding(snap: SettingsSnap, slot: ShortcutSlot) -> Option<Hotke
 
 priv fn sex_test_has_icon(snap: SettingsSnap, slot: ShortcutSlot) -> bool {
     match slot {
-        ShortcutSlot.PasteLast => true
-        ShortcutSlot.Cancel => snap.cancel_hotkey is .Some
+        ShortcutSlot.PasteLast | ShortcutSlot.Cancel => true
         _ => false
     }
 }
@@ -141,7 +140,9 @@ test "extra settings shortcut rows record clear and reset" {
     let p2 = sex_test_record_center(stage, snap, ShortcutSlot.PasteLast)
     assert extra_settings_click(stage, snap, p2.0, p2.1) == .Some(.BeginRecordSlot { slot: ShortcutSlot.PasteLast })
     let p2i = sex_test_icon_center(stage, snap, ShortcutSlot.PasteLast)
-    assert extra_settings_click(stage, snap, p2i.0, p2i.1) == .Some(.ResetPasteLast)
+    assert extra_settings_click(stage, snap, p2i.0, p2i.1) == .Some(.ResetSlot { slot: ShortcutSlot.PasteLast })
+    let c2i = sex_test_icon_center(stage, snap, ShortcutSlot.Cancel)
+    assert extra_settings_click(stage, snap, c2i.0, c2i.1) == .Some(.ResetSlot { slot: ShortcutSlot.Cancel })
     let c2 = sex_test_record_center(stage, snap, ShortcutSlot.Cancel)
     assert extra_settings_click(stage, snap, c2.0, c2.1) == .Some(.BeginRecordSlot { slot: ShortcutSlot.Cancel })
 

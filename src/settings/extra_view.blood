@@ -40,7 +40,7 @@ priv enum ExtraSettingsAction {
     ToggleMiddleMouseDictation
     BeginRecordSlot { slot: ShortcutSlot }
     ClearSlot { slot: ShortcutSlot }
-    ResetPasteLast
+    ResetSlot { slot: ShortcutSlot }
     RunOnboarding
     CopyAgentPrompt
     ImportFromHex
@@ -189,8 +189,7 @@ priv fn sex_record_label(snap: SettingsSnap, slot: ShortcutSlot) -> str {
 
 priv fn sex_shortcut_icon_symbol(snap: SettingsSnap, slot: ShortcutSlot) -> str {
     match slot {
-        ShortcutSlot.PasteLast => if snap.paste_last_hotkey is .Some { "xmark" } else { "arrow.counterclockwise" }
-        ShortcutSlot.Cancel => if snap.cancel_hotkey is .Some { "xmark" } else { "" }
+        ShortcutSlot.PasteLast | ShortcutSlot.Cancel => if sex_slot_binding(snap, slot) is .Some { "xmark" } else { "arrow.counterclockwise" }
         _ => ""
     }
 }
@@ -230,8 +229,8 @@ priv fn extra_settings_click(
         let row = group_row_rect(sc, i, DS_DESC_ROW_H)
         let sym = sex_shortcut_icon_symbol(snap, slot)
         if sym.len() > 0 && rect_contains(slop(sex_icon_rect(row), 3.0), x, y) {
-            if slot == ShortcutSlot.PasteLast && snap.paste_last_hotkey is .None {
-                return .Some(.ResetPasteLast)
+            if sex_slot_binding(snap, slot) is .None {
+                return .Some(.ResetSlot { slot })
             }
             return .Some(.ClearSlot { slot })
         }

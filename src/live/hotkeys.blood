@@ -483,6 +483,7 @@ priv fn drain_hotkeys_with(
         paste_gesture.cancel()
     }
     let is_tap_binding = ls.binding.mode is .Tap
+    let cancel_on_escape = ls.cancel_binding == .Some(CANCEL_ESCAPE)
     let aux_allowed = !recording_keys && !ls.pause.is_suspended()
     // Drain up to the full 256-entry host ring (8 x 32) so a hotkey that wakes the
     // idle loop is never stranded behind queued unrelated typing.
@@ -605,7 +606,7 @@ priv fn drain_hotkeys_with(
             paste_gesture.cancel()
             continue
         }
-        if active && matches_paste_last_binding(ls.cancel_binding, raw_rk) {
+        if active && !cancel_on_escape && matches_paste_last_binding(ls.cancel_binding, raw_rk) {
             ls.matcher.cancel_active(ls.mod_mask)
             ls.pending_click = .None
             active = false
@@ -708,8 +709,12 @@ priv fn drain_hotkeys_with(
             }
             _ => raw_rk
         }
-        let step_active = if rk is RawKeyEvent.KeyDown { code, .. } && code == KEY_ESCAPE { if ls.labs.cancel_any_mode { active } else { esc_recording } } else { active }
-        match ls.matcher.step(rk, step_active) {
+        // Escape belongs to the matcher only for the default shortcut. Passing it as
+        // ordinary typing could still cancel or dirty a held modifier shortcut.
+        let escape = rk is RawKeyEvent.KeyDown { code, .. } && code == KEY_ESCAPE
+        let step_active = if escape && !ls.labs.cancel_any_mode { esc_recording } else { active }
+        let action = if escape && !cancel_on_escape { HotkeyAction.None } else { ls.matcher.step(rk, step_active) }
+        match action {
             HotkeyAction.Start { emit_chord_breaker, .. } => {
                 if emit_chord_breaker && hk != 0 { host_hotkey_post_chord_breaker(ls.mod_mask) }
                 if modes.capture_picking && binding_uses_option_only(ls.binding) {

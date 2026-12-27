@@ -51,7 +51,7 @@ priv struct LiveSettings {
     auto_submit_mask: u32 = AUTO_SUBMIT_DEFAULT_MASK
     auto_submit_extra: Vec<str> = []
     paste_last_binding: Option<HotkeyBinding> = .Some(HotkeyBinding.paste_last_default())
-    cancel_binding: Option<HotkeyBinding> = .None
+    cancel_binding: Option<HotkeyBinding> = .Some(CANCEL_ESCAPE)
     sfx: SfxSet = SfxSet { preset: SfxPreset.Off }
     sfx_volume: f32 = 0.65f32
     sounds_dir: str = ""
@@ -304,7 +304,7 @@ priv fn load_live_startup_settings(
         auto_submit_mask: as_mask,
         auto_submit_extra: as_extra,
         paste_last_binding: match load_text_setting(mut db, "paste_last_hotkey") { .Some(v) => parse_paste_last_setting(v), .None => .Some(HotkeyBinding.paste_last_default()) },
-        cancel_binding: match load_text_setting(mut db, "cancel_hotkey") { .Some(v) => parse_optional_hotkey_setting(v), .None => .None },
+        cancel_binding: parse_cancel_setting(load_text_setting(mut db, "cancel_hotkey") ?? "esc"),
         sfx_volume: 0.65f32,
         sounds_dir: sfx_resolve_sounds_dir(resources),
         media_policy: match load_text_setting(mut db, "while_dictating_media") {

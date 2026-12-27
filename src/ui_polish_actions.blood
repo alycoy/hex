@@ -208,17 +208,24 @@ priv fn upa_save_text_ok(mut db: bsqlite.Database, key: str, val: str) -> bool n
     try_set_setting(mut db, key, val)
 }
 
+priv fn default_slot_binding(slot: ShortcutSlot) -> Option<HotkeyBinding> {
+    match slot {
+        .PasteLast => .Some(HotkeyBinding.paste_last_default())
+        .Cancel => .Some(CANCEL_ESCAPE)
+        _ => .None
+    }
+}
+
 priv fn upa_store_slot_binding(mut app: LiveRuntime, slot: ShortcutSlot, b: Option<HotkeyBinding>, mut db: bsqlite.Database) -> bool needs { std.sys.Fs } {
-    let enc = format_paste_last_setting(b)
     let saved = match slot {
         ShortcutSlot.Primary => true
         ShortcutSlot.PasteLast => {
             app.settings.paste_last_binding = b
-            upa_save_text_ok(mut db, "paste_last_hotkey", enc)
+            upa_save_text_ok(mut db, "paste_last_hotkey", format_paste_last_setting(b))
         }
         ShortcutSlot.Cancel => {
             app.settings.cancel_binding = b
-            upa_save_text_ok(mut db, "cancel_hotkey", enc)
+            upa_save_text_ok(mut db, "cancel_hotkey", format_cancel_setting(b))
         }
         ShortcutSlot.CapArea => {
             app.capture.settings.area_hotkey = b
@@ -266,8 +273,7 @@ priv fn apply_slot_recorder_result(mut app: LiveRuntime, r: RecorderResult, mut 
         RecorderResult.Cancelled => cancel_hotkey_recording(mut app)
         RecorderResult.ResetDefault => {
             app.settings.recording_slot = .Primary
-            let def: Option<HotkeyBinding> = if slot is .PasteLast { .Some(HotkeyBinding.paste_last_default()) } else { .None }
-            let _ = upa_store_slot_binding(mut app, slot, def, mut db)
+            let _ = upa_store_slot_binding(mut app, slot, default_slot_binding(slot), mut db)
         }
         RecorderResult.Committed { binding } => {
             app.settings.recording_slot = .Primary
@@ -321,9 +327,9 @@ priv fn apply_extra_settings_action(mut app: LiveRuntime, act: ExtraSettingsActi
             cancel_hotkey_recording(mut app)
             let _ = upa_store_slot_binding(mut app, slot, .None, mut db)
         }
-        ExtraSettingsAction.ResetPasteLast => {
+        ExtraSettingsAction.ResetSlot { slot } => {
             cancel_hotkey_recording(mut app)
-            let _ = upa_store_slot_binding(mut app, .PasteLast, .Some(HotkeyBinding.paste_last_default()), mut db)
+            let _ = upa_store_slot_binding(mut app, slot, default_slot_binding(slot), mut db)
         }
         ExtraSettingsAction.RunOnboarding => {
             start_live_onboarding_in_window(mut app, true, mut db)

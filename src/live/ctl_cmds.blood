@@ -30,7 +30,7 @@ priv fn ctl_format_state_or_settings_json(app: LiveRuntime, asr: u64, audio_sr: 
         secure_input: app.settings.secure_input_active,
         hotkey: app.settings.binding.slug(),
         paste_last: format_paste_last_setting(app.settings.paste_last_binding),
-        cancel_hotkey: format_paste_last_setting(app.settings.cancel_binding),
+        cancel_hotkey: format_cancel_setting(app.settings.cancel_binding),
         sfx: app.settings.sfx.preset.slug(),
         media: app.settings.media_policy.slug(),
         compute_device: app.settings.compute_device.slug(),
@@ -62,7 +62,7 @@ priv fn ctl_format_state_or_settings_json(app: LiveRuntime, asr: u64, audio_sr: 
 priv fn ctl_get_setting(app: LiveRuntime, key: str, mut db: bsqlite.Database) -> str needs { std.sys.Fs } {
     let v = if key == "hotkey" { app.settings.binding.slug() }
         else if key == "paste_last_hotkey" { format_paste_last_setting(app.settings.paste_last_binding) }
-        else if key == "cancel_hotkey" { format_paste_last_setting(app.settings.cancel_binding) }
+        else if key == "cancel_hotkey" { format_cancel_setting(app.settings.cancel_binding) }
         else if key == "sfx_preset" { app.settings.sfx.preset.slug() }
         else if key == "while_dictating_media" { app.settings.media_policy.slug() }
         else if key == "compute_device" { app.settings.compute_device.slug() }
@@ -112,7 +112,7 @@ priv fn ctl_set_setting(
     } else if key == "paste_last_hotkey" {
         app.settings.paste_last_binding = parse_paste_last_setting(canon)
     } else if key == "cancel_hotkey" {
-        app.settings.cancel_binding = parse_optional_hotkey_setting(canon)
+        app.settings.cancel_binding = parse_cancel_setting(canon)
     } else if key == "sfx_preset" {
         if SfxPreset.from_slug(canon) is .Some(sp) {
             apply_live_sfx_preset(mut app, sp, SfxApplyOptions { persist: false, preview_cue: true }, mut db)

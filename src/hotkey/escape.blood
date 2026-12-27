@@ -4,6 +4,19 @@
 /// Zero hex_host imports.
 namespace hex
 
+/// Only an absent setting defaults to Escape. Clearing the shortcut stores "none".
+priv const CANCEL_ESCAPE: HotkeyBinding = HotkeyBinding { key_code: .Some(KEY_ESCAPE), mode: .Tap }
+
+priv fn parse_cancel_setting(value: str) -> Option<HotkeyBinding> {
+    if value.trim() == "esc" { return .Some(CANCEL_ESCAPE) }
+    parse_optional_hotkey_setting(value)
+}
+
+priv fn format_cancel_setting(binding: Option<HotkeyBinding>) -> str {
+    if binding == .Some(CANCEL_ESCAPE) { return "esc" }
+    format_paste_last_setting(binding)
+}
+
 /// Hex's mature-hold threshold for Escape ownership (300 ms, distinct from 220 ms double-tap).
 priv const ESCAPE_HOLD_MATURE_NS: u64 = 300_000_000
 
@@ -13,6 +26,7 @@ priv struct EscapeEnv {
     paused: bool = false
     recording_hotkey: bool = false
     auto_submit_pending: bool = false
+    cancel_binding: Option<HotkeyBinding> = .Some(CANCEL_ESCAPE)
     now_ns: u64 = 0
     cancel_any_mode: bool = false
 }
@@ -38,6 +52,7 @@ priv fn escape_hold_mature(hm: HotkeyMatcher, now_ns: u64) -> bool {
 priv fn escape_should_swallow(hm: HotkeyMatcher, env: EscapeEnv) -> bool {
     if env.paused || env.recording_hotkey { return false }
     if env.auto_submit_pending { return true }
+    if env.cancel_binding != .Some(CANCEL_ESCAPE) { return false }
     if env.cancel_any_mode { return !(env.phase is .Idle) }
     if !(env.phase is .Recording) { return false }
     escape_hold_mature(hm, env.now_ns)

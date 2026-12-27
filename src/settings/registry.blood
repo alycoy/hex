@@ -34,8 +34,8 @@ priv fn validate_setting_kv(key: str, val: str) -> Result<str, str> {
     }
     if k == "cancel_hotkey" {
         if v.len() == 0 || v == "none" || v == "off" || v == "disabled" { return .Ok("none") }
-        return match parse_optional_hotkey_setting(v) {
-            .Some(b) => .Ok(b.slug())
+        return match parse_cancel_setting(v) {
+            .Some(b) => .Ok(format_cancel_setting(.Some(b)))
             .None => .Err("invalid cancel_hotkey binding")
         }
     }
@@ -166,7 +166,7 @@ priv struct RuntimeStateJsonInput {
     secure_input: bool
     hotkey: str
     paste_last: str
-    cancel_hotkey: str = "none"
+    cancel_hotkey: str = "esc"
     sfx: str
     media: str
     compute_device: str

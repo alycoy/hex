@@ -1,0 +1,64 @@
+namespace hex
+
+test "a custom or cleared cancel shortcut leaves Escape alone during tap dictation" {
+    provide { hex_host.HotkeyHost, hex_host.PasteHost } {
+        let machine = DictationMachine.new(DictationConfig.default())
+        let _ = machine.step(Event.StartRequested { is_tap_mode: true, app_bundle: "com.example.app", t_ns: NS_PER_MS })
+        let auto_sub = AutoSubmitGate.new()
+        let pg = PasteLastGesture {}
+        let tr = HotkeyTriggers {}
+        for setting in ["custom:tap:shift+cmd+L", "none"] {
+            let ls = test_hk_settings(HotkeyBinding { cmd: .Right, mode: .Tap })
+            ls.matcher.toggled_on = true
+            ls.cancel_binding = parse_cancel_setting(setting)
+            let events: Vec<Event> = []
+            let _ = drain_hotkeys_with(0, [test_hk_esc(0, false, 500)], mut ls, machine, 500 * NS_PER_MS, mut auto_sub, CaptureSettings {}, mut tr, mut pg, mut events, HotkeyActiveModes {})
+            assert events.len() == 1 && (events[0] is Event.UserInputActivity) && ls.matcher.toggled_on
+            let chord = PolledHotkeyEvent.Key { ev: RawKeyEvent.KeyDown { code: 37, mask: MOD_L_SHIFT | MOD_L_CMD, is_repeat: false, t_ns: 600 * NS_PER_MS } }
+            let _ = drain_hotkeys_with(0, [chord], mut ls, machine, 600 * NS_PER_MS, mut auto_sub, CaptureSettings {}, mut tr, mut pg, mut events, HotkeyActiveModes {})
+            if setting == "none" {
+                assert events.len() == 2 && (events[1] is Event.UserInputActivity) && ls.matcher.toggled_on
+            } else {
+                assert events.len() == 2 && (events[1] is Event.CancelRequested) && !ls.matcher.toggled_on
+            }
+        }
+    }
+}
+
+test "Escape ownership and shortcut help follow the persisted cancel shortcut" {
+    let hm = HotkeyMatcher.new(HotkeyBinding.default())
+    for value in ["esc", "none", "custom:tap:shift+cmd+L"] {
+        let binding = parse_cancel_setting(value)
+        assert validate_setting_kv("cancel_hotkey", value) == .Ok(value.clone())
+        assert format_cancel_setting(binding) == value
+        let env = EscapeEnv { phase: .Recording, cancel_binding: binding }
+        assert escape_should_swallow(hm, env) == (value == "esc")
+        env.cancel_any_mode = true
+        assert escape_should_swallow(hm, env) == (value == "esc")
+        env.auto_submit_pending = true
+        assert escape_should_swallow(hm, env)
+        let snap = SettingsSnap { cancel_hotkey: binding }
+        let rows = shortcuts_build_entries_for(snap, CaptureSettings {}, "Cancel active dictation", .Mac)
+        assert rows.len() == 2 && rows[1].is_set == (value != "none")
+        assert (rows[1].keys == "Esc") == (value == "esc")
+    }
+}
+
+test "Escape leaves a held trigger clean when keyboard cancellation is off" {
+    provide { hex_host.HotkeyHost, hex_host.PasteHost } {
+        let ls = test_hk_settings(HotkeyBinding.right_option())
+        ls.cancel_binding = .None
+        ls.labs.cancel_any_mode = true
+        ls.matcher.cancel_any_mode = true
+        let _ = ls.matcher.step(.ModifiersChanged { mask: MOD_R_OPT, t_ns: NS_PER_MS }, false)
+        let machine = DictationMachine.new(DictationConfig.default())
+        let _ = machine.step(Event.StartRequested { is_tap_mode: false, app_bundle: "com.example.app", t_ns: NS_PER_MS })
+        let auto_sub = AutoSubmitGate.new()
+        let pg = PasteLastGesture {}
+        let tr = HotkeyTriggers {}
+        let events: Vec<Event> = []
+        let keys: Vec<PolledHotkeyEvent> = [test_hk_esc(MOD_R_OPT, false, 500), test_hk_mods(0, 600)]
+        let _ = drain_hotkeys_with(0, keys, mut ls, machine, 600 * NS_PER_MS, mut auto_sub, CaptureSettings {}, mut tr, mut pg, mut events, HotkeyActiveModes {})
+        assert events.len() == 2 && (events[0] is Event.UserInputActivity) && (events[1] is Event.StopRequested)
+    }
+}

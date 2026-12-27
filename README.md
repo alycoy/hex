@@ -20,6 +20,8 @@ On macOS:
 
 In **General → Dictation shortcut**, click the keys and press a new shortcut. Release all modifiers to save a modifier-only shortcut. A modified key or a function key saves immediately. Press **Esc** to cancel.
 
+In **General → More Shortcuts → Cancel dictation**, choose a shortcut to replace **Esc**. Click **×** next to the shortcut to disable keyboard cancellation, or the reset arrow to restore **Esc**. The **×** on the recording indicator still cancels manually.
+
 With a modifier-only shortcut like **⌘⇧**, capture starts immediately. The start sound waits for speech or a 350 ms hold, whichever comes first. Complete another shortcut before then and both the start and cancel sounds stay silent.
 
 <img src="docs/preview/shortcut.png" width="528" alt="Left Option has risen while Right Option is still pressed. Both belong to the shortcut.">
